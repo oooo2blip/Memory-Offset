@@ -18,9 +18,15 @@
       <ResultPhase v-if="gameProgress.isResult" />
     </main>
 
-    <div v-if="error" class="error-message">
-      {{ error }}
-    </div>
+    <ErrorDialog
+      v-if="!gameProgress.isMemory"
+      :visible="showErrorDialog"
+      :error="errorInfo"
+      :loading="loading"
+      @retry="handleRetry"
+      @restart="handleRestart"
+      @close="handleCloseDialog"
+    />
   </div>
 </template>
 
@@ -31,10 +37,25 @@ import StartPhase from './components/StartPhase.vue'
 import MemoryPhase from './components/MemoryPhase.vue'
 import JudgePhase from './components/JudgePhase.vue'
 import ResultPhase from './components/ResultPhase.vue'
+import ErrorDialog from './components/ErrorDialog.vue'
 
 const gameStore = useGameStore()
 const gameProgress = computed(() => gameStore.gameProgress)
-const error = computed(() => gameStore.error)
+const showErrorDialog = computed(() => gameStore.showErrorDialog)
+const errorInfo = computed(() => gameStore.error)
+const loading = computed(() => gameStore.loading)
+
+function handleRetry() {
+  gameStore.retryLastAction()
+}
+
+function handleRestart() {
+  gameStore.resetGame()
+}
+
+function handleCloseDialog() {
+  gameStore.clearError()
+}
 </script>
 
 <style scoped>
@@ -55,19 +76,5 @@ const error = computed(() => gameStore.error)
   display: flex;
   flex-direction: column;
   justify-content: center;
-}
-
-.error-message {
-  position: fixed;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: var(--error-color);
-  color: white;
-  padding: 12px 24px;
-  border-radius: var(--radius);
-  font-weight: 600;
-  z-index: 1000;
-  animation: fadeIn 0.3s ease;
 }
 </style>

@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { gameApi } from '../api/game'
+import { gameApi, ErrorType } from '../api/game'
 
 export const useGameStore = defineStore('game', () => {
   const phase = ref('start')
@@ -13,7 +13,10 @@ export const useGameStore = defineStore('game', () => {
   const leaderboard = ref([])
   const memoryTimeLeft = ref(5)
   const loading = ref(false)
-  const error = ref('')
+  
+  const error = ref(null)
+  const showErrorDialog = ref(false)
+  const pendingAction = ref(null)
 
   const gameProgress = computed(() => {
     return {
@@ -33,9 +36,43 @@ export const useGameStore = defineStore('game', () => {
     return answers.value.length > 0 && answers.value.every(a => a.userAnswer !== null)
   })
 
+  const isSessionValid = computed(() => {
+    return sessionCode.value && sessionCode.value.trim() !== ''
+  })
+
+  function setError(err, action = null) {
+    error.value = {
+      message: err.message || '发生未知错误',
+      type: err.type || ErrorType.UNKNOWN_ERROR,
+      details: err.details || null,
+      canRetry: err.type !== ErrorType.SESSION_INVALID
+    }
+    pendingAction.value = action
+    showErrorDialog.value = true
+  }
+
+  function clearError() {
+    error.value = null
+    showErrorDialog.value = false
+    pendingAction.value = null
+  }
+
+  async function retryLastAction() {
+    if (!pendingAction.value) return
+    
+    clearError()
+    
+    try {
+      await pendingAction.value()
+    } catch (err) {
+      setError(err, pendingAction.value)
+    }
+  }
+
   async function startGame(name) {
     loading.value = true
-    error.value = ''
+    clearError()
+    
     try {
       const response = await gameApi.startGame(name)
       sessionCode.value = response.sessionCode
@@ -48,7 +85,7 @@ export const useGameStore = defineStore('game', () => {
       memoryTimeLeft.value = response.memoryTimeSeconds
       phase.value = 'memory'
     } catch (err) {
-      error.value = err.response?.data?.message || '开始游戏失败'
+      setError(err, () => startGame(name))
     } finally {
       loading.value = false
     }
@@ -56,7 +93,17 @@ export const useGameStore = defineStore('game', () => {
 
   async function enterJudgePhase() {
     loading.value = true
-    error.value = ''
+    clearError()
+    
+    if (!isSessionValid.value) {
+      setError({
+        message: '游戏会话已失效，请重新开始',
+        type: ErrorType.SESSION_INVALID
+      }, null)
+      loading.value = false
+      return
+    }
+    
     try {
       const response = await gameApi.enterJudgePhase(sessionCode.value)
       modifiedItems.value = response.items.map(item => ({
@@ -70,7 +117,7 @@ export const useGameStore = defineStore('game', () => {
       }))
       phase.value = 'judge'
     } catch (err) {
-      error.value = err.response?.data?.message || '进入判断阶段失败'
+      setError(err, () => enterJudgePhase())
     } finally {
       loading.value = false
     }
@@ -85,14 +132,24 @@ export const useGameStore = defineStore('game', () => {
 
   async function submitAnswers() {
     loading.value = true
-    error.value = ''
+    clearError()
+    
+    if (!isSessionValid.value) {
+      setError({
+        message: '游戏会话已失效，请重新开始',
+        type: ErrorType.SESSION_INVALID
+      }, null)
+      loading.value = false
+      return
+    }
+    
     try {
       const response = await gameApi.submitAnswers(sessionCode.value, answers.value)
       result.value = response
       phase.value = 'result'
       await fetchLeaderboard()
     } catch (err) {
-      error.value = err.response?.data?.message || '提交答案失败'
+      setError(err, () => submitAnswers())
     } finally {
       loading.value = false
     }
@@ -109,12 +166,13 @@ export const useGameStore = defineStore('game', () => {
   function resetGame() {
     phase.value = 'start'
     sessionCode.value = ''
+    playerName.value = ''
     originalItems.value = []
     modifiedItems.value = []
     answers.value = []
     result.value = null
     memoryTimeLeft.value = 5
-    error.value = ''
+    clearError()
   }
 
   function decreaseMemoryTime() {
@@ -135,6 +193,8 @@ export const useGameStore = defineStore('game', () => {
     memoryTimeLeft,
     loading,
     error,
+    showErrorDialog,
+    isSessionValid,
     gameProgress,
     answeredCount,
     allAnswered,
@@ -144,6 +204,9 @@ export const useGameStore = defineStore('game', () => {
     submitAnswers,
     fetchLeaderboard,
     resetGame,
-    decreaseMemoryTime
+    decreaseMemoryTime,
+    setError,
+    clearError,
+    retryLastAction
   }
 })
