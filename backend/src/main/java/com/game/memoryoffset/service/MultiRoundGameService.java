@@ -505,7 +505,8 @@ public class MultiRoundGameService {
                         item.getItemIndex(),
                         item.getModifiedContent(),
                         item.getItemType(),
-                        item.getModifyType()
+                        item.getModifyType(),
+                        Boolean.TRUE.equals(item.getIsFake())
                 ))
                 .collect(Collectors.toList());
         response.setItems(items);

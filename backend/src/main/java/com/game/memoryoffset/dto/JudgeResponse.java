@@ -102,6 +102,7 @@ public class JudgeResponse {
         private String content;
         private String type;
         private String modifyType;
+        private boolean fake;
 
         public ItemDto() {
         }
@@ -117,6 +118,14 @@ public class JudgeResponse {
             this.content = content;
             this.type = type;
             this.modifyType = modifyType;
+        }
+
+        public ItemDto(int index, String content, String type, String modifyType, boolean fake) {
+            this.index = index;
+            this.content = content;
+            this.type = type;
+            this.modifyType = modifyType;
+            this.fake = fake;
         }
 
         public int getIndex() {
@@ -149,6 +158,14 @@ public class JudgeResponse {
 
         public void setModifyType(String modifyType) {
             this.modifyType = modifyType;
+        }
+
+        public boolean isFake() {
+            return fake;
+        }
+
+        public void setFake(boolean fake) {
+            this.fake = fake;
         }
     }
 

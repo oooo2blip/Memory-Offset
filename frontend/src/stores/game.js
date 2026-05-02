@@ -293,26 +293,19 @@ export const useGameStore = defineStore('game', () => {
           index: item.index,
           content: item.content,
           type: item.type,
-          modifyType: item.modifyType
+          modifyType: item.modifyType,
+          isFake: item.fake || false
         }))
         
         fakeItemsCount.value = response.fakeItemsCount || 0
         realItemsCount.value = response.realItemsCount || 0
         
-        const originalItemsMap = new Map()
-        originalItems.value.forEach(item => {
-          originalItemsMap.set(item.index, item)
-        })
-        
-        answers.value = modifiedItems.value.map(item => {
-          const original = originalItemsMap.get(item.index)
-          return {
-            index: item.index,
-            userAnswer: null,
-            userFakeAnswer: null,
-            isFake: original?.isFake || false
-          }
-        })
+        answers.value = modifiedItems.value.map(item => ({
+          index: item.index,
+          userAnswer: null,
+          userFakeAnswer: null,
+          isFake: item.isFake
+        }))
       }
       
       if (response.combo) {
