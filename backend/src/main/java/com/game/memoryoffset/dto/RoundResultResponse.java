@@ -30,6 +30,11 @@ public class RoundResultResponse {
     private boolean comboBroken;
     private boolean comboActivated;
 
+    private int starRating;
+    private int hintsUsed;
+    private int hintsPenalty;
+    private double roundAccuracy;
+
     private boolean isRetroChallenge;
     private RetroResult retroResult;
 
@@ -206,6 +211,38 @@ public class RoundResultResponse {
 
     public void setComboActivated(boolean comboActivated) {
         this.comboActivated = comboActivated;
+    }
+
+    public int getStarRating() {
+        return starRating;
+    }
+
+    public void setStarRating(int starRating) {
+        this.starRating = starRating;
+    }
+
+    public int getHintsUsed() {
+        return hintsUsed;
+    }
+
+    public void setHintsUsed(int hintsUsed) {
+        this.hintsUsed = hintsUsed;
+    }
+
+    public int getHintsPenalty() {
+        return hintsPenalty;
+    }
+
+    public void setHintsPenalty(int hintsPenalty) {
+        this.hintsPenalty = hintsPenalty;
+    }
+
+    public double getRoundAccuracy() {
+        return roundAccuracy;
+    }
+
+    public void setRoundAccuracy(double roundAccuracy) {
+        this.roundAccuracy = roundAccuracy;
     }
 
     public boolean isRetroChallenge() {

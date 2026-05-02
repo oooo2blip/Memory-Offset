@@ -68,4 +68,18 @@ public class GameController {
         RoundResultResponse response = multiRoundGameService.submitRoundAnswers(request);
         return ResponseEntity.ok(response);
     }
+
+    @PostMapping("/round/hint/{sessionCode}")
+    public ResponseEntity<JudgeResponse> useHint(
+            @PathVariable String sessionCode,
+            @RequestParam String hintType) {
+        JudgeResponse response = multiRoundGameService.useHint(sessionCode, hintType);
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/round/retry/{sessionCode}")
+    public ResponseEntity<GameRoundStartResponse> retryCurrentRound(@PathVariable String sessionCode) {
+        GameRoundStartResponse response = multiRoundGameService.retryCurrentRound(sessionCode);
+        return ResponseEntity.ok(response);
+    }
 }

@@ -3,6 +3,14 @@
     <div class="game-header text-center mb-6">
       <div class="round-info" v-if="useNewGameMode">
         <span class="round-text">第 {{ roundNumber }} / {{ maxRounds }} 轮</span>
+        <div class="theme-badge" v-if="themeDisplayName">
+          <span class="theme-icon">{{ getThemeIcon(theme) }}</span>
+          <span class="theme-name">{{ themeDisplayName }}</span>
+        </div>
+        <div class="retry-badge" v-if="isRetryRound">
+          <span class="retry-icon">🔄</span>
+          <span class="retry-text">重开关卡</span>
+        </div>
         <div class="difficulty-badge" v-if="difficulty">
           <span class="difficulty-label">难度</span>
           <span class="difficulty-stars">
@@ -117,6 +125,19 @@ const difficulty = computed(() => gameStore.difficulty)
 const combo = computed(() => gameStore.combo)
 const isRetroChallenge = computed(() => gameStore.isRetroChallenge)
 const retroChallenge = computed(() => gameStore.retroChallenge)
+const theme = computed(() => gameStore.theme)
+const themeDisplayName = computed(() => gameStore.themeDisplayName)
+const isRetryRound = computed(() => gameStore.isRetryRound)
+
+function getThemeIcon(themeValue) {
+  const icons = {
+    DAILY_LIFE: '🏠',
+    ANIMALS: '🐾',
+    NUMBER_PATTERNS: '🔢',
+    ITEM_LIST: '📋'
+  }
+  return icons[themeValue] || '🎯'
+}
 
 const showDialog = computed(() => {
   return showErrorDialog.value && gameStore.gameProgress.isMemory
@@ -221,13 +242,54 @@ function getTypeLabel(type) {
 .round-info {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 .round-text {
   font-weight: 600;
   color: var(--text-primary);
   font-size: 1.1rem;
+}
+
+.theme-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(139, 92, 246, 0.15));
+  border-radius: 20px;
+  border: 1px solid rgba(99, 102, 241, 0.3);
+}
+
+.theme-icon {
+  font-size: 16px;
+}
+
+.theme-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--primary-color);
+}
+
+.retry-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: rgba(34, 197, 94, 0.1);
+  border-radius: 20px;
+  border: 1px solid rgba(34, 197, 94, 0.3);
+}
+
+.retry-icon {
+  font-size: 14px;
+}
+
+.retry-text {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--success-color);
 }
 
 .difficulty-badge {

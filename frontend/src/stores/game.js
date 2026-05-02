@@ -51,6 +51,19 @@ export const useGameStore = defineStore('game', () => {
   const fakeItemsCount = ref(0)
   const realItemsCount = ref(0)
 
+  const theme = ref(null)
+  const themeDisplayName = ref('')
+  const isRetryRound = ref(false)
+
+  const hintsRemaining = ref(2)
+  const hintsUsed = ref(0)
+  const hintModifiedIndex = ref(null)
+  const hintUnchangedIndex = ref(null)
+
+  const starRating = ref(0)
+  const hintsPenalty = ref(0)
+  const roundAccuracy = ref(0)
+
   const gameProgress = computed(() => {
     return {
       phase: phase.value,
@@ -155,6 +168,15 @@ export const useGameStore = defineStore('game', () => {
       }))
       memoryTimeLeft.value = response.memoryTimeSeconds
       
+      theme.value = response.theme || null
+      themeDisplayName.value = response.themeDisplayName || ''
+      isRetryRound.value = response.isRetryRound || false
+      
+      hintsRemaining.value = response.hintsRemaining !== undefined ? response.hintsRemaining : 2
+      hintsUsed.value = response.hintsUsed || 0
+      hintModifiedIndex.value = null
+      hintUnchangedIndex.value = null
+      
       if (response.difficulty) {
         difficulty.value = {
           level: response.difficulty.level,
@@ -208,6 +230,15 @@ export const useGameStore = defineStore('game', () => {
         isFake: item.isFake
       }))
       memoryTimeLeft.value = response.memoryTimeSeconds
+      
+      theme.value = response.theme || null
+      themeDisplayName.value = response.themeDisplayName || ''
+      isRetryRound.value = response.isRetryRound || false
+      
+      hintsRemaining.value = response.hintsRemaining !== undefined ? response.hintsRemaining : 2
+      hintsUsed.value = response.hintsUsed || 0
+      hintModifiedIndex.value = null
+      hintUnchangedIndex.value = null
       
       if (response.difficulty) {
         difficulty.value = {
@@ -314,6 +345,13 @@ export const useGameStore = defineStore('game', () => {
         combo.value.isActive = response.combo.isActive
       }
       
+      if (response.hintsRemaining !== undefined) {
+        hintsRemaining.value = response.hintsRemaining
+      }
+      if (response.hintsUsed !== undefined) {
+        hintsUsed.value = response.hintsUsed
+      }
+      
       phase.value = 'judge'
     } catch (err) {
       setError(err, () => enterRoundJudgePhase())
@@ -398,6 +436,19 @@ export const useGameStore = defineStore('game', () => {
         combo.value.isActive = combo.value.current >= combo.value.threshold
       }
       
+      if (response.starRating !== undefined) {
+        starRating.value = response.starRating
+      }
+      if (response.hintsUsed !== undefined) {
+        hintsUsed.value = response.hintsUsed
+      }
+      if (response.hintsPenalty !== undefined) {
+        hintsPenalty.value = response.hintsPenalty
+      }
+      if (response.roundAccuracy !== undefined) {
+        roundAccuracy.value = response.roundAccuracy
+      }
+      
       phase.value = 'roundResult'
       
       if (isGameComplete.value) {
@@ -415,6 +466,100 @@ export const useGameStore = defineStore('game', () => {
       leaderboard.value = await gameApi.getLeaderboard(10)
     } catch (err) {
       console.error('获取排行榜失败:', err)
+    }
+  }
+
+  async function useHint(hintType) {
+    loading.value = true
+    clearError()
+    
+    if (!isSessionValid.value) {
+      setError({
+        message: '游戏会话已失效，请重新开始',
+        type: ErrorType.SESSION_INVALID
+      }, null)
+      loading.value = false
+      return
+    }
+    
+    try {
+      const response = await gameApi.useHint(sessionCode.value, hintType)
+      
+      if (response.hintsRemaining !== undefined) {
+        hintsRemaining.value = response.hintsRemaining
+      }
+      if (response.hintsUsed !== undefined) {
+        hintsUsed.value = response.hintsUsed
+      }
+      if (response.hintModifiedIndex !== undefined && response.hintModifiedIndex !== null) {
+        hintModifiedIndex.value = response.hintModifiedIndex
+      }
+      if (response.hintUnchangedIndex !== undefined && response.hintUnchangedIndex !== null) {
+        hintUnchangedIndex.value = response.hintUnchangedIndex
+      }
+      
+    } catch (err) {
+      setError(err, () => useHint(hintType))
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function retryCurrentRound() {
+    loading.value = true
+    clearError()
+    
+    if (!isSessionValid.value) {
+      setError({
+        message: '游戏会话已失效，请重新开始',
+        type: ErrorType.SESSION_INVALID
+      }, null)
+      loading.value = false
+      return
+    }
+    
+    try {
+      const response = await gameApi.retryCurrentRound(sessionCode.value)
+      
+      originalItems.value = response.items.map(item => ({
+        index: item.index,
+        content: item.content,
+        type: item.type,
+        isFake: item.isFake
+      }))
+      memoryTimeLeft.value = response.memoryTimeSeconds
+      
+      theme.value = response.theme || null
+      themeDisplayName.value = response.themeDisplayName || ''
+      isRetryRound.value = response.isRetryRound || true
+      
+      hintsRemaining.value = response.hintsRemaining !== undefined ? response.hintsRemaining : 2
+      hintsUsed.value = response.hintsUsed || 0
+      hintModifiedIndex.value = null
+      hintUnchangedIndex.value = null
+      
+      if (response.difficulty) {
+        difficulty.value = {
+          level: response.difficulty.level,
+          maxLevel: response.difficulty.maxLevel,
+          progress: response.difficulty.progress
+        }
+      }
+      
+      isRetroChallenge.value = response.isRetroChallenge || false
+      if (response.retroChallenge) {
+        retroChallenge.value = {
+          referenceRound: response.retroChallenge.referenceRound,
+          referenceItems: response.retroChallenge.referenceItems || [],
+          userAnswer: null
+        }
+      }
+      
+      phase.value = 'memory'
+    } catch (err) {
+      setError(err, () => retryCurrentRound())
+    } finally {
+      loading.value = false
     }
   }
 
@@ -453,6 +598,16 @@ export const useGameStore = defineStore('game', () => {
     }
     fakeItemsCount.value = 0
     realItemsCount.value = 0
+    theme.value = null
+    themeDisplayName.value = ''
+    isRetryRound.value = false
+    hintsRemaining.value = 2
+    hintsUsed.value = 0
+    hintModifiedIndex.value = null
+    hintUnchangedIndex.value = null
+    starRating.value = 0
+    hintsPenalty.value = 0
+    roundAccuracy.value = 0
     clearError()
   }
 
@@ -491,6 +646,16 @@ export const useGameStore = defineStore('game', () => {
     retroChallenge,
     fakeItemsCount,
     realItemsCount,
+    theme,
+    themeDisplayName,
+    isRetryRound,
+    hintsRemaining,
+    hintsUsed,
+    hintModifiedIndex,
+    hintUnchangedIndex,
+    starRating,
+    hintsPenalty,
+    roundAccuracy,
 
     setError,
     clearError,
@@ -506,6 +671,8 @@ export const useGameStore = defineStore('game', () => {
     submitAnswers,
     submitRoundAnswers,
     fetchLeaderboard,
+    useHint,
+    retryCurrentRound,
     resetGame,
     decreaseMemoryTime
   }
