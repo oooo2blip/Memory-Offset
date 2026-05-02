@@ -2,16 +2,27 @@
   <div class="memory-phase fade-in">
     <div class="timer-section text-center mb-8">
       <h2 class="mb-4">记忆阶段</h2>
-      <p class="subtitle mb-4">请记住以下内容，倒计时结束后进入判断阶段</p>
-      <div class="timer" :class="{ 'timer-danger': timeLeft <= 2 }">
-        {{ timeLeft }}
-      </div>
-      <div class="progress-bar">
-        <div class="progress-fill" :style="{ width: progressPercent + '%' }"></div>
-      </div>
+      
+      <template v-if="!isTransitioning">
+        <p class="subtitle mb-4">请记住以下内容，倒计时结束后进入判断阶段</p>
+        <div class="timer" :class="{ 'timer-danger': timeLeft <= 2 }">
+          {{ timeLeft }}
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" :style="{ width: progressPercent + '%' }"></div>
+        </div>
+      </template>
+      
+      <template v-else>
+        <p class="subtitle mb-4">正在准备判断阶段...</p>
+        <div class="loading-spinner">
+          <div class="spinner"></div>
+        </div>
+        <p class="loading-text">请稍候，正在加载中...</p>
+      </template>
     </div>
 
-    <div class="items-grid">
+    <div class="items-grid" :class="{ 'items-disabled': isTransitioning }">
       <div
         v-for="item in items"
         :key="item.index"
@@ -27,18 +38,36 @@
         <div class="item-content">{{ item.content }}</div>
       </div>
     </div>
+
+    <ErrorDialog
+      :visible="showDialog"
+      :error="errorInfo"
+      :loading="loading"
+      @retry="handleRetry"
+      @restart="handleRestart"
+      @close="handleCloseDialog"
+    />
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useGameStore } from '../stores/game'
+import ErrorDialog from './ErrorDialog.vue'
 
 const gameStore = useGameStore()
 const timeLeft = ref(5)
 const timerRef = ref(null)
+const isTransitioning = ref(false)
 
 const items = computed(() => gameStore.originalItems)
+const loading = computed(() => gameStore.loading)
+const showErrorDialog = computed(() => gameStore.showErrorDialog)
+const errorInfo = computed(() => gameStore.error)
+
+const showDialog = computed(() => {
+  return showErrorDialog.value && gameStore.gameProgress.isMemory
+})
 
 const progressPercent = computed(() => {
   return (timeLeft.value / 5) * 100
@@ -57,14 +86,50 @@ onUnmounted(() => {
 
 function startTimer() {
   timerRef.value = setInterval(() => {
+    if (isTransitioning.value) {
+      return
+    }
+    
     timeLeft.value--
     gameStore.decreaseMemoryTime()
     
     if (timeLeft.value <= 0) {
       clearInterval(timerRef.value)
-      gameStore.enterJudgePhase()
+      enterJudgePhaseSafe()
     }
   }, 1000)
+}
+
+async function enterJudgePhaseSafe() {
+  isTransitioning.value = true
+  
+  try {
+    await gameStore.enterJudgePhase()
+  } catch (err) {
+    isTransitioning.value = false
+    restartTimer()
+  }
+}
+
+function restartTimer() {
+  timeLeft.value = 3
+  startTimer()
+}
+
+function handleRetry() {
+  gameStore.retryLastAction()
+}
+
+function handleRestart() {
+  if (timerRef.value) {
+    clearInterval(timerRef.value)
+  }
+  isTransitioning.value = false
+  gameStore.resetGame()
+}
+
+function handleCloseDialog() {
+  gameStore.clearError()
 }
 
 function getTypeLabel(type) {
@@ -113,11 +178,44 @@ function getTypeLabel(type) {
   transition: width 1s linear;
 }
 
+.loading-spinner {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 20px 0;
+}
+
+.spinner {
+  width: 50px;
+  height: 50px;
+  border: 4px solid var(--card-border);
+  border-top-color: var(--primary-color);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.loading-text {
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
 .items-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 20px;
   margin-top: 20px;
+  transition: opacity 0.3s ease;
+}
+
+.items-disabled {
+  opacity: 0.6;
+  pointer-events: none;
 }
 
 .item-card {
