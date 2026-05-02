@@ -112,7 +112,11 @@ public class GameService {
         }
         
         Map<Integer, JudgeRequest.ItemJudge> answerMap = request.getAnswers().stream()
-                .collect(Collectors.toMap(JudgeRequest.ItemJudge::getIndex, a -> a));
+                .collect(Collectors.toMap(
+                    JudgeRequest.ItemJudge::getIndex,
+                    a -> a,
+                    (existing, replacement) -> existing
+                ));
         
         int correctCount = 0;
         int wrongCount = 0;

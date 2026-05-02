@@ -339,7 +339,11 @@ public class MultiRoundGameService {
         }
 
         Map<Integer, JudgeRequest.ItemJudge> answerMap = request.getAnswers().stream()
-                .collect(Collectors.toMap(JudgeRequest.ItemJudge::getIndex, a -> a));
+                .collect(Collectors.toMap(
+                    JudgeRequest.ItemJudge::getIndex,
+                    a -> a,
+                    (existing, replacement) -> existing
+                ));
 
         int realCorrect = 0;
         int realWrong = 0;
