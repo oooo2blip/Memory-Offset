@@ -13,6 +13,10 @@ public class JudgeResponse {
     private DifficultyInfo difficulty;
     private boolean isRetroChallenge;
     private RetroJudgeInfo retroJudge;
+    private int hintsRemaining;
+    private int hintsUsed;
+    private Integer hintModifiedIndex;
+    private Integer hintUnchangedIndex;
 
     public JudgeResponse() {
     }
@@ -95,6 +99,38 @@ public class JudgeResponse {
 
     public void setRetroJudge(RetroJudgeInfo retroJudge) {
         this.retroJudge = retroJudge;
+    }
+
+    public int getHintsRemaining() {
+        return hintsRemaining;
+    }
+
+    public void setHintsRemaining(int hintsRemaining) {
+        this.hintsRemaining = hintsRemaining;
+    }
+
+    public int getHintsUsed() {
+        return hintsUsed;
+    }
+
+    public void setHintsUsed(int hintsUsed) {
+        this.hintsUsed = hintsUsed;
+    }
+
+    public Integer getHintModifiedIndex() {
+        return hintModifiedIndex;
+    }
+
+    public void setHintModifiedIndex(Integer hintModifiedIndex) {
+        this.hintModifiedIndex = hintModifiedIndex;
+    }
+
+    public Integer getHintUnchangedIndex() {
+        return hintUnchangedIndex;
+    }
+
+    public void setHintUnchangedIndex(Integer hintUnchangedIndex) {
+        this.hintUnchangedIndex = hintUnchangedIndex;
     }
 
     public static class ItemDto {

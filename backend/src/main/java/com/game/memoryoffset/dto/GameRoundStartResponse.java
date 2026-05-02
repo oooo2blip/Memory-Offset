@@ -14,6 +14,11 @@ public class GameRoundStartResponse {
     private ComboInfo combo;
     private boolean isRetroChallenge;
     private RetroChallengeInfo retroChallenge;
+    private String theme;
+    private String themeDisplayName;
+    private int hintsRemaining;
+    private int hintsUsed;
+    private boolean isRetryRound;
 
     public GameRoundStartResponse() {
     }
@@ -96,6 +101,46 @@ public class GameRoundStartResponse {
 
     public void setRetroChallenge(RetroChallengeInfo retroChallenge) {
         this.retroChallenge = retroChallenge;
+    }
+
+    public String getTheme() {
+        return theme;
+    }
+
+    public void setTheme(String theme) {
+        this.theme = theme;
+    }
+
+    public String getThemeDisplayName() {
+        return themeDisplayName;
+    }
+
+    public void setThemeDisplayName(String themeDisplayName) {
+        this.themeDisplayName = themeDisplayName;
+    }
+
+    public int getHintsRemaining() {
+        return hintsRemaining;
+    }
+
+    public void setHintsRemaining(int hintsRemaining) {
+        this.hintsRemaining = hintsRemaining;
+    }
+
+    public int getHintsUsed() {
+        return hintsUsed;
+    }
+
+    public void setHintsUsed(int hintsUsed) {
+        this.hintsUsed = hintsUsed;
+    }
+
+    public boolean isRetryRound() {
+        return isRetryRound;
+    }
+
+    public void setRetryRound(boolean retryRound) {
+        isRetryRound = retryRound;
     }
 
     public static class ItemDto {

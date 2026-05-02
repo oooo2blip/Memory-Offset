@@ -80,6 +80,27 @@ public class GameSession {
     @Column(name = "retro_is_correct")
     private Boolean retroIsCorrect;
 
+    @Column(name = "theme", length = 50)
+    private String theme;
+
+    @Column(name = "hints_remaining")
+    private Integer hintsRemaining = 2;
+
+    @Column(name = "hints_used")
+    private Integer hintsUsed = 0;
+
+    @Column(name = "hint_modified_index")
+    private Integer hintModifiedIndex;
+
+    @Column(name = "hint_unchanged_index")
+    private Integer hintUnchangedIndex;
+
+    @Column(name = "star_rating")
+    private Integer starRating;
+
+    @Column(name = "is_retry_round")
+    private Boolean isRetryRound = false;
+
     @Column(name = "player_name", length = 100)
     private String playerName;
 
@@ -279,6 +300,62 @@ public class GameSession {
 
     public void setRetroIsCorrect(Boolean retroIsCorrect) {
         this.retroIsCorrect = retroIsCorrect;
+    }
+
+    public String getTheme() {
+        return theme;
+    }
+
+    public void setTheme(String theme) {
+        this.theme = theme;
+    }
+
+    public Integer getHintsRemaining() {
+        return hintsRemaining;
+    }
+
+    public void setHintsRemaining(Integer hintsRemaining) {
+        this.hintsRemaining = hintsRemaining;
+    }
+
+    public Integer getHintsUsed() {
+        return hintsUsed;
+    }
+
+    public void setHintsUsed(Integer hintsUsed) {
+        this.hintsUsed = hintsUsed;
+    }
+
+    public Integer getHintModifiedIndex() {
+        return hintModifiedIndex;
+    }
+
+    public void setHintModifiedIndex(Integer hintModifiedIndex) {
+        this.hintModifiedIndex = hintModifiedIndex;
+    }
+
+    public Integer getHintUnchangedIndex() {
+        return hintUnchangedIndex;
+    }
+
+    public void setHintUnchangedIndex(Integer hintUnchangedIndex) {
+        this.hintUnchangedIndex = hintUnchangedIndex;
+    }
+
+    public Integer getStarRating() {
+        return starRating;
+    }
+
+    public void setStarRating(Integer starRating) {
+        this.starRating = starRating;
+    }
+
+    public Boolean getIsRetryRound() {
+        return isRetryRound;
+    }
+
+    public void setIsRetryRound(Boolean isRetryRound) {
+        this.isRetryRound = isRetryRound;
     }
 
     public String getPlayerName() {

@@ -28,8 +28,11 @@ public class MultiRoundGameService {
 
     private static final int MAX_ROUNDS = 10;
     private static final Random RANDOM = new Random();
+    private static final int MAX_HINTS = 2;
+    private static final int HINT_PENALTY_PER_USE = 10;
 
     private final Map<String, List<RoundHistory>> sessionRoundHistories = new ConcurrentHashMap<>();
+    private final Map<String, DataGeneratorService.Theme> sessionThemes = new ConcurrentHashMap<>();
 
     @Autowired
     private DataGeneratorService dataGeneratorService;
@@ -68,9 +71,13 @@ public class MultiRoundGameService {
         session.setBaseScore(0);
         session.setComboBonusScore(0);
         session.setStatus(GameStatus.MEMORY_PHASE);
+        session.setHintsRemaining(MAX_HINTS);
+        session.setHintsUsed(0);
+        session.setIsRetryRound(false);
 
         sessionRoundHistories.remove(session.getSessionCode());
         sessionRoundHistories.put(session.getSessionCode(), new ArrayList<>());
+        sessionThemes.remove(session.getSessionCode());
 
         return startRound(session, 1);
     }
@@ -87,8 +94,80 @@ public class MultiRoundGameService {
 
         session.setRoundNumber(nextRound);
         session.setStatus(GameStatus.MEMORY_PHASE);
+        session.setHintsRemaining(MAX_HINTS);
+        session.setHintsUsed(0);
+        session.setHintModifiedIndex(null);
+        session.setHintUnchangedIndex(null);
+        session.setIsRetryRound(false);
 
         return startRound(session, nextRound);
+    }
+
+    @Transactional
+    public GameRoundStartResponse retryCurrentRound(String sessionCode) {
+        GameSession session = gameSessionRepository.findBySessionCode(sessionCode)
+                .orElseThrow(() -> new IllegalArgumentException("游戏会话不存在: " + sessionCode));
+
+        int currentRound = session.getRoundNumber();
+
+        session.setStatus(GameStatus.MEMORY_PHASE);
+        session.setHintsRemaining(MAX_HINTS);
+        session.setHintsUsed(0);
+        session.setHintModifiedIndex(null);
+        session.setHintUnchangedIndex(null);
+        session.setIsRetryRound(true);
+
+        return startRound(session, currentRound);
+    }
+
+    @Transactional
+    public JudgeResponse useHint(String sessionCode, String hintType) {
+        GameSession session = gameSessionRepository.findBySessionCode(sessionCode)
+                .orElseThrow(() -> new IllegalArgumentException("游戏会话不存在: " + sessionCode));
+
+        if (session.getStatus() != GameStatus.JUDGE_PHASE) {
+            throw new IllegalStateException("当前不在判断阶段，无法使用提示");
+        }
+
+        if (session.getHintsRemaining() == null || session.getHintsRemaining() <= 0) {
+            throw new IllegalStateException("没有剩余的提示次数");
+        }
+
+        if ("modified".equals(hintType)) {
+            if (session.getHintModifiedIndex() != null) {
+                throw new IllegalStateException("该类型提示已使用");
+            }
+            List<GameItem> modifiedItems = session.getItems().stream()
+                    .filter(item -> !Boolean.TRUE.equals(item.getIsFake()))
+                    .filter(GameItem::getIsModified)
+                    .collect(Collectors.toList());
+            if (!modifiedItems.isEmpty()) {
+                GameItem selected = modifiedItems.get(RANDOM.nextInt(modifiedItems.size()));
+                session.setHintModifiedIndex(selected.getItemIndex());
+            }
+        } else if ("unchanged".equals(hintType)) {
+            if (session.getHintUnchangedIndex() != null) {
+                throw new IllegalStateException("该类型提示已使用");
+            }
+            List<GameItem> unchangedItems = session.getItems().stream()
+                    .filter(item -> !Boolean.TRUE.equals(item.getIsFake()))
+                    .filter(item -> !Boolean.TRUE.equals(item.getIsModified()))
+                    .collect(Collectors.toList());
+            if (!unchangedItems.isEmpty()) {
+                GameItem selected = unchangedItems.get(RANDOM.nextInt(unchangedItems.size()));
+                session.setHintUnchangedIndex(selected.getItemIndex());
+            }
+        } else {
+            throw new IllegalArgumentException("无效的提示类型");
+        }
+
+        session.setHintsRemaining(session.getHintsRemaining() - 1);
+        session.setHintsUsed(session.getHintsUsed() != null ? session.getHintsUsed() + 1 : 1);
+
+        gameSessionRepository.save(session);
+
+        return buildJudgeResponse(session, difficultyService.getDifficultyParams(
+                session.getRoundNumber(), session.getDifficultyLevel()));
     }
 
     private GameRoundStartResponse startRound(GameSession session, int roundNumber) {
@@ -119,8 +198,17 @@ public class MultiRoundGameService {
         
         session.setDifficultyLevel(difficultyParams.getDifficultyLevel());
 
+        DataGeneratorService.Theme theme;
+        if (Boolean.TRUE.equals(session.getIsRetryRound()) && session.getTheme() != null) {
+            theme = DataGeneratorService.Theme.valueOf(session.getTheme());
+        } else {
+            theme = dataGeneratorService.getRandomTheme();
+            session.setTheme(theme.name());
+            sessionThemes.put(session.getSessionCode(), theme);
+        }
+
         int realItemCount = difficultyParams.getItemCount();
-        List<GameItem> realItems = dataGeneratorService.generateItems(realItemCount);
+        List<GameItem> realItems = dataGeneratorService.generateItems(realItemCount, theme);
 
         List<String> existingContents = realItems.stream()
                 .map(GameItem::getOriginalContent)
@@ -328,9 +416,17 @@ public class MultiRoundGameService {
 
         int totalCorrect = realCorrect + fakeCorrect;
         int totalItems = session.getItems().size();
+        
+        int hintsUsed = session.getHintsUsed() != null ? session.getHintsUsed() : 0;
+        int hintsPenalty = hintsUsed * HINT_PENALTY_PER_USE;
+
+        double accuracy = totalItems > 0 ? (double) totalCorrect / totalItems * 100 : 0;
+        int starRating = calculateStarRating(accuracy, hintsUsed);
+        session.setStarRating(starRating);
+
         ComboResult finalResult = comboScorerService.calculateFinalScore(
                 totalCorrect, totalItems, maxCombo);
-        int totalScore = finalResult.getTotalScore();
+        int totalScore = Math.max(0, finalResult.getTotalScore() - hintsPenalty);
         session.setScore(totalScore);
 
         saveRoundHistory(session);
@@ -346,7 +442,7 @@ public class MultiRoundGameService {
         GameSession savedSession = gameSessionRepository.save(session);
 
         return buildRoundResultResponse(savedSession, realCorrect, realWrong, fakeCorrect, fakeWrong,
-                comboBroken, comboActivated, isGameComplete);
+                comboBroken, comboActivated, isGameComplete, starRating, hintsUsed, hintsPenalty, accuracy);
     }
 
     private RoundResultResponse processRetroChallengeAnswer(GameSession session, JudgeRequest request) {
@@ -459,6 +555,19 @@ public class MultiRoundGameService {
         combo.setActive(combo.getCurrent() >= ComboScorerService.getComboThreshold());
         response.setCombo(combo);
 
+        if (session.getTheme() != null) {
+            response.setTheme(session.getTheme());
+            try {
+                DataGeneratorService.Theme theme = DataGeneratorService.Theme.valueOf(session.getTheme());
+                response.setThemeDisplayName(theme.getDisplayName());
+            } catch (IllegalArgumentException e) {
+                response.setThemeDisplayName(session.getTheme());
+            }
+        }
+        response.setHintsRemaining(session.getHintsRemaining() != null ? session.getHintsRemaining() : MAX_HINTS);
+        response.setHintsUsed(session.getHintsUsed() != null ? session.getHintsUsed() : 0);
+        response.setRetryRound(Boolean.TRUE.equals(session.getIsRetryRound()));
+
         return response;
     }
 
@@ -525,6 +634,11 @@ public class MultiRoundGameService {
         difficulty.setProgress(params.getDifficultyProgress());
         response.setDifficulty(difficulty);
 
+        response.setHintsRemaining(session.getHintsRemaining() != null ? session.getHintsRemaining() : MAX_HINTS);
+        response.setHintsUsed(session.getHintsUsed() != null ? session.getHintsUsed() : 0);
+        response.setHintModifiedIndex(session.getHintModifiedIndex());
+        response.setHintUnchangedIndex(session.getHintUnchangedIndex());
+
         return response;
     }
 
@@ -544,7 +658,8 @@ public class MultiRoundGameService {
     private RoundResultResponse buildRoundResultResponse(
             GameSession session, int realCorrect, int realWrong,
             int fakeCorrect, int fakeWrong,
-            boolean comboBroken, boolean comboActivated, boolean isGameComplete) {
+            boolean comboBroken, boolean comboActivated, boolean isGameComplete,
+            int starRating, int hintsUsed, int hintsPenalty, double roundAccuracy) {
 
         RoundResultResponse response = new RoundResultResponse();
         response.setSessionCode(session.getSessionCode());
@@ -575,6 +690,11 @@ public class MultiRoundGameService {
         response.setMaxCombo(session.getMaxCombo() != null ? session.getMaxCombo() : 0);
         response.setComboBroken(comboBroken);
         response.setComboActivated(comboActivated);
+
+        response.setStarRating(starRating);
+        response.setHintsUsed(hintsUsed);
+        response.setHintsPenalty(hintsPenalty);
+        response.setRoundAccuracy(roundAccuracy);
 
         List<RoundResultResponse.ItemResult> items = session.getItems().stream()
                 .sorted(Comparator.comparing(GameItem::getItemIndex))
@@ -653,6 +773,21 @@ public class MultiRoundGameService {
         leaderboard.setTotalItems(session.getTotalItems());
         leaderboard.setSessionCode(session.getSessionCode());
         leaderboardRepository.save(leaderboard);
+    }
+
+    private int calculateStarRating(double accuracy, int hintsUsed) {
+        double adjustedAccuracy = accuracy;
+        if (hintsUsed > 0) {
+            adjustedAccuracy = Math.max(0, accuracy - (hintsUsed * 10));
+        }
+
+        if (adjustedAccuracy >= 71) {
+            return 3;
+        } else if (adjustedAccuracy >= 41) {
+            return 2;
+        } else {
+            return 1;
+        }
     }
 
     private String generateSessionCode() {

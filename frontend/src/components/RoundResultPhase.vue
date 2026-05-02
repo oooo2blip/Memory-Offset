@@ -36,6 +36,26 @@
     <div v-if="!isRetroChallenge" class="score-section text-center mb-8">
       <h2 class="mb-4">本轮结果</h2>
       
+      <div class="star-rating-section" v-if="useNewGameMode && starRating > 0">
+        <div class="star-display">
+          <span 
+            v-for="i in 3" 
+            :key="i" 
+            class="star-icon"
+            :class="{ 'star-filled': i <= starRating }"
+          >
+            ★
+          </span>
+        </div>
+        <div class="star-label">{{ getStarLabel(starRating) }}</div>
+        <div class="accuracy-info">
+          <span class="accuracy-score">准确率: {{ roundAccuracy }}%</span>
+          <span v-if="hintsUsed > 0" class="hints-penalty-info">
+            使用提示: {{ hintsUsed }}次 (-{{ hintsPenalty }}分)
+          </span>
+        </div>
+      </div>
+      
       <div class="stats-grid">
         <div class="stat-item">
           <div class="stat-value">{{ result.realCorrectCount || 0 }}</div>
@@ -219,9 +239,16 @@
     </div>
 
     <div class="action-section text-center mt-8">
-      <button v-if="!isGameComplete" class="btn btn-primary btn-lg" @click="continueGame">
-        继续下一轮
-      </button>
+      <div class="action-buttons-container" v-if="!isGameComplete">
+        <button class="btn btn-secondary btn-lg" @click="retryCurrentRound">
+          <span class="btn-icon">🔄</span>
+          <span class="btn-text">重开关卡</span>
+        </button>
+        <button class="btn btn-primary btn-lg" @click="continueGame">
+          <span class="btn-icon">▶</span>
+          <span class="btn-text">继续下一轮</span>
+        </button>
+      </div>
       <button v-else class="btn btn-primary btn-lg" @click="playAgain">
         再玩一次
       </button>
@@ -245,6 +272,11 @@ const isGameComplete = computed(() => gameStore.isGameComplete)
 const fakeItemsCount = computed(() => gameStore.fakeItemsCount)
 const leaderboard = computed(() => gameStore.leaderboard)
 const result = computed(() => gameStore.result)
+const useNewGameMode = computed(() => gameStore.useNewGameMode)
+const starRating = computed(() => gameStore.starRating)
+const hintsUsed = computed(() => gameStore.hintsUsed)
+const hintsPenalty = computed(() => gameStore.hintsPenalty)
+const roundAccuracy = computed(() => gameStore.roundAccuracy)
 
 function getItemResultClass(item) {
   if (item.isFake) {
@@ -266,6 +298,19 @@ function continueGame() {
 
 function playAgain() {
   gameStore.resetGame()
+}
+
+function getStarLabel(rating) {
+  const labels = {
+    1: '继续加油！',
+    2: '表现不错！',
+    3: '完美！'
+  }
+  return labels[rating] || ''
+}
+
+function retryCurrentRound() {
+  gameStore.retryCurrentRound()
 }
 </script>
 
@@ -418,6 +463,63 @@ function playAgain() {
   border-radius: var(--radius);
   padding: 24px;
   margin-bottom: 24px;
+}
+
+.star-rating-section {
+  margin-bottom: 24px;
+  padding: 16px;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.05), rgba(251, 191, 36, 0.05));
+  border-radius: var(--radius);
+  border: 1px solid rgba(251, 191, 36, 0.3);
+}
+
+.star-display {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.star-icon {
+  font-size: 3rem;
+  color: var(--card-border);
+  transition: all 0.3s ease;
+}
+
+.star-icon.star-filled {
+  color: #fbbf24;
+  text-shadow: 0 0 20px rgba(251, 191, 36, 0.6);
+  animation: starPop 0.5s ease-out;
+}
+
+@keyframes starPop {
+  0% { transform: scale(0.5); opacity: 0; }
+  50% { transform: scale(1.2); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.star-label {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--primary-color);
+  margin-bottom: 8px;
+}
+
+.accuracy-info {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.accuracy-score {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.hints-penalty-info {
+  font-size: 14px;
+  color: var(--warning-color);
 }
 
 .stats-grid {
@@ -883,5 +985,18 @@ function playAgain() {
 
 .action-section {
   margin-top: 40px;
+}
+
+.action-buttons-container {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.action-buttons-container .btn-lg {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 </style>

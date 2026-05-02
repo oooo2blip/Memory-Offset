@@ -198,6 +198,38 @@ export const gameApi = {
     } catch (error) {
       throw handleApiError(error)
     }
+  },
+
+  async useHint(sessionCode, hintType) {
+    if (!sessionCode || sessionCode.trim() === '') {
+      throw new GameApiError(
+        '游戏会话已失效，请重新开始',
+        ErrorType.SESSION_INVALID
+      )
+    }
+
+    try {
+      const response = await api.post(`/game/round/hint/${sessionCode}?hintType=${hintType}`)
+      return response.data
+    } catch (error) {
+      throw handleApiError(error)
+    }
+  },
+
+  async retryCurrentRound(sessionCode) {
+    if (!sessionCode || sessionCode.trim() === '') {
+      throw new GameApiError(
+        '游戏会话已失效，请重新开始',
+        ErrorType.SESSION_INVALID
+      )
+    }
+
+    try {
+      const response = await api.post(`/game/round/retry/${sessionCode}`)
+      return response.data
+    } catch (error) {
+      throw handleApiError(error)
+    }
   }
 }
 
