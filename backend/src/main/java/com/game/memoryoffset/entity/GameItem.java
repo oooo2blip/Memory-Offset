@@ -29,11 +29,23 @@ public class GameItem {
     @Column(name = "is_modified")
     private Boolean isModified = false;
 
+    @Column(name = "modify_type", length = 50)
+    private String modifyType;
+
+    @Column(name = "is_fake")
+    private Boolean isFake = false;
+
     @Column(name = "user_answer")
     private Boolean userAnswer;
 
+    @Column(name = "user_fake_answer")
+    private Boolean userFakeAnswer;
+
     @Column(name = "is_correct")
     private Boolean isCorrect;
+
+    @Column(name = "is_fake_correct")
+    private Boolean isFakeCorrect;
 
     public GameItem() {
     }
@@ -101,6 +113,22 @@ public class GameItem {
         this.isModified = isModified;
     }
 
+    public String getModifyType() {
+        return modifyType;
+    }
+
+    public void setModifyType(String modifyType) {
+        this.modifyType = modifyType;
+    }
+
+    public Boolean getIsFake() {
+        return isFake;
+    }
+
+    public void setIsFake(Boolean isFake) {
+        this.isFake = isFake;
+    }
+
     public Boolean getUserAnswer() {
         return userAnswer;
     }
@@ -109,11 +137,27 @@ public class GameItem {
         this.userAnswer = userAnswer;
     }
 
+    public Boolean getUserFakeAnswer() {
+        return userFakeAnswer;
+    }
+
+    public void setUserFakeAnswer(Boolean userFakeAnswer) {
+        this.userFakeAnswer = userFakeAnswer;
+    }
+
     public Boolean getIsCorrect() {
         return isCorrect;
     }
 
     public void setIsCorrect(Boolean isCorrect) {
         this.isCorrect = isCorrect;
+    }
+
+    public Boolean getIsFakeCorrect() {
+        return isFakeCorrect;
+    }
+
+    public void setIsFakeCorrect(Boolean isFakeCorrect) {
+        this.isFakeCorrect = isFakeCorrect;
     }
 }

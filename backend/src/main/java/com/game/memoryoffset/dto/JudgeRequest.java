@@ -5,6 +5,7 @@ import java.util.List;
 public class JudgeRequest {
     private String sessionCode;
     private List<ItemJudge> answers;
+    private Boolean retroUserAnswer;
 
     public JudgeRequest() {
     }
@@ -25,11 +26,32 @@ public class JudgeRequest {
         this.answers = answers;
     }
 
+    public Boolean getRetroUserAnswer() {
+        return retroUserAnswer;
+    }
+
+    public void setRetroUserAnswer(Boolean retroUserAnswer) {
+        this.retroUserAnswer = retroUserAnswer;
+    }
+
     public static class ItemJudge {
         private int index;
         private Boolean userAnswer;
+        private Boolean userFakeAnswer;
 
         public ItemJudge() {
+        }
+
+        public ItemJudge(int index, Boolean userAnswer) {
+            this.index = index;
+            this.userAnswer = userAnswer;
+            this.userFakeAnswer = null;
+        }
+
+        public ItemJudge(int index, Boolean userAnswer, Boolean userFakeAnswer) {
+            this.index = index;
+            this.userAnswer = userAnswer;
+            this.userFakeAnswer = userFakeAnswer;
         }
 
         public int getIndex() {
@@ -46,6 +68,14 @@ public class JudgeRequest {
 
         public void setUserAnswer(Boolean userAnswer) {
             this.userAnswer = userAnswer;
+        }
+
+        public Boolean getUserFakeAnswer() {
+            return userFakeAnswer;
+        }
+
+        public void setUserFakeAnswer(Boolean userFakeAnswer) {
+            this.userFakeAnswer = userFakeAnswer;
         }
     }
 }

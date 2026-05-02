@@ -23,6 +23,9 @@ public class GameSession {
     @Column(name = "total_items", nullable = false)
     private Integer totalItems;
 
+    @Column(name = "fake_items_count")
+    private Integer fakeItemsCount = 0;
+
     @Column(name = "modified_count")
     private Integer modifiedCount;
 
@@ -32,8 +35,50 @@ public class GameSession {
     @Column(name = "wrong_count")
     private Integer wrongCount;
 
+    @Column(name = "fake_correct_count")
+    private Integer fakeCorrectCount = 0;
+
+    @Column(name = "fake_wrong_count")
+    private Integer fakeWrongCount = 0;
+
     @Column(name = "score")
     private Integer score;
+
+    @Column(name = "base_score")
+    private Integer baseScore = 0;
+
+    @Column(name = "combo_bonus_score")
+    private Integer comboBonusScore = 0;
+
+    @Column(name = "round_number")
+    private Integer roundNumber = 1;
+
+    @Column(name = "max_rounds")
+    private Integer maxRounds = 10;
+
+    @Column(name = "difficulty_level")
+    private Integer difficultyLevel = 1;
+
+    @Column(name = "combo")
+    private Integer combo = 0;
+
+    @Column(name = "max_combo")
+    private Integer maxCombo = 0;
+
+    @Column(name = "is_retro_challenge")
+    private Boolean isRetroChallenge = false;
+
+    @Column(name = "retro_reference_round")
+    private Integer retroReferenceRound;
+
+    @Column(name = "retro_was_modified")
+    private Boolean retroWasModified;
+
+    @Column(name = "retro_user_answer")
+    private Boolean retroUserAnswer;
+
+    @Column(name = "retro_is_correct")
+    private Boolean retroIsCorrect;
 
     @Column(name = "player_name", length = 100)
     private String playerName;
@@ -84,6 +129,14 @@ public class GameSession {
         this.totalItems = totalItems;
     }
 
+    public Integer getFakeItemsCount() {
+        return fakeItemsCount;
+    }
+
+    public void setFakeItemsCount(Integer fakeItemsCount) {
+        this.fakeItemsCount = fakeItemsCount;
+    }
+
     public Integer getModifiedCount() {
         return modifiedCount;
     }
@@ -108,12 +161,124 @@ public class GameSession {
         this.wrongCount = wrongCount;
     }
 
+    public Integer getFakeCorrectCount() {
+        return fakeCorrectCount;
+    }
+
+    public void setFakeCorrectCount(Integer fakeCorrectCount) {
+        this.fakeCorrectCount = fakeCorrectCount;
+    }
+
+    public Integer getFakeWrongCount() {
+        return fakeWrongCount;
+    }
+
+    public void setFakeWrongCount(Integer fakeWrongCount) {
+        this.fakeWrongCount = fakeWrongCount;
+    }
+
     public Integer getScore() {
         return score;
     }
 
     public void setScore(Integer score) {
         this.score = score;
+    }
+
+    public Integer getBaseScore() {
+        return baseScore;
+    }
+
+    public void setBaseScore(Integer baseScore) {
+        this.baseScore = baseScore;
+    }
+
+    public Integer getComboBonusScore() {
+        return comboBonusScore;
+    }
+
+    public void setComboBonusScore(Integer comboBonusScore) {
+        this.comboBonusScore = comboBonusScore;
+    }
+
+    public Integer getRoundNumber() {
+        return roundNumber;
+    }
+
+    public void setRoundNumber(Integer roundNumber) {
+        this.roundNumber = roundNumber;
+    }
+
+    public Integer getMaxRounds() {
+        return maxRounds;
+    }
+
+    public void setMaxRounds(Integer maxRounds) {
+        this.maxRounds = maxRounds;
+    }
+
+    public Integer getDifficultyLevel() {
+        return difficultyLevel;
+    }
+
+    public void setDifficultyLevel(Integer difficultyLevel) {
+        this.difficultyLevel = difficultyLevel;
+    }
+
+    public Integer getCombo() {
+        return combo;
+    }
+
+    public void setCombo(Integer combo) {
+        this.combo = combo;
+    }
+
+    public Integer getMaxCombo() {
+        return maxCombo;
+    }
+
+    public void setMaxCombo(Integer maxCombo) {
+        this.maxCombo = maxCombo;
+    }
+
+    public Boolean getIsRetroChallenge() {
+        return isRetroChallenge;
+    }
+
+    public void setIsRetroChallenge(Boolean isRetroChallenge) {
+        this.isRetroChallenge = isRetroChallenge;
+    }
+
+    public Integer getRetroReferenceRound() {
+        return retroReferenceRound;
+    }
+
+    public void setRetroReferenceRound(Integer retroReferenceRound) {
+        this.retroReferenceRound = retroReferenceRound;
+    }
+
+    public Boolean getRetroWasModified() {
+        return retroWasModified;
+    }
+
+    public void setRetroWasModified(Boolean retroWasModified) {
+        this.retroWasModified = retroWasModified;
+    }
+
+    public Boolean getRetroUserAnswer() {
+        return retroUserAnswer;
+    }
+
+    public void setRetroUserAnswer(Boolean retroUserAnswer) {
+        this.retroUserAnswer = retroUserAnswer;
+    }
+
+    public Boolean getRetroIsCorrect() {
+        return retroIsCorrect;
+    }
+
+    public void setRetroIsCorrect(Boolean retroIsCorrect) {
+        this.retroIsCorrect = retroIsCorrect;
     }
 
     public String getPlayerName() {

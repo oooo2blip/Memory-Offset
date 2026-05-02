@@ -6,9 +6,9 @@
     </header>
 
     <div class="phase-indicator" v-if="!gameProgress.isStart">
-      <div class="phase-dot" :class="{ active: gameProgress.isMemory, completed: gameProgress.isJudge || gameProgress.isResult }"></div>
-      <div class="phase-dot" :class="{ active: gameProgress.isJudge, completed: gameProgress.isResult }"></div>
-      <div class="phase-dot" :class="{ active: gameProgress.isResult }"></div>
+      <div class="phase-dot" :class="{ active: gameProgress.isMemory, completed: gameProgress.isJudge || gameProgress.isResult || gameProgress.isRoundResult }"></div>
+      <div class="phase-dot" :class="{ active: gameProgress.isJudge, completed: gameProgress.isResult || gameProgress.isRoundResult }"></div>
+      <div class="phase-dot" :class="{ active: gameProgress.isResult || gameProgress.isRoundResult }"></div>
     </div>
 
     <main class="main-content">
@@ -16,6 +16,7 @@
       <MemoryPhase v-if="gameProgress.isMemory" />
       <JudgePhase v-if="gameProgress.isJudge" />
       <ResultPhase v-if="gameProgress.isResult" />
+      <RoundResultPhase v-if="gameProgress.isRoundResult" />
     </main>
 
     <ErrorDialog
@@ -37,6 +38,7 @@ import StartPhase from './components/StartPhase.vue'
 import MemoryPhase from './components/MemoryPhase.vue'
 import JudgePhase from './components/JudgePhase.vue'
 import ResultPhase from './components/ResultPhase.vue'
+import RoundResultPhase from './components/RoundResultPhase.vue'
 import ErrorDialog from './components/ErrorDialog.vue'
 
 const gameStore = useGameStore()
