@@ -133,6 +133,71 @@ export const gameApi = {
     } catch (error) {
       throw handleApiError(error)
     }
+  },
+
+  async startNewRoundGame(playerName) {
+    try {
+      const response = await api.post('/game/round/start', { playerName })
+      return response.data
+    } catch (error) {
+      throw handleApiError(error)
+    }
+  },
+
+  async startNextRound(sessionCode) {
+    if (!sessionCode || sessionCode.trim() === '') {
+      throw new GameApiError(
+        '游戏会话已失效，请重新开始',
+        ErrorType.SESSION_INVALID
+      )
+    }
+
+    try {
+      const response = await api.post(`/game/round/next/${sessionCode}`)
+      return response.data
+    } catch (error) {
+      throw handleApiError(error)
+    }
+  },
+
+  async enterRoundJudgePhase(sessionCode) {
+    if (!sessionCode || sessionCode.trim() === '') {
+      throw new GameApiError(
+        '游戏会话已失效，请重新开始',
+        ErrorType.SESSION_INVALID
+      )
+    }
+
+    try {
+      const response = await api.post(`/game/round/judge-phase/${sessionCode}`)
+      return response.data
+    } catch (error) {
+      throw handleApiError(error)
+    }
+  },
+
+  async submitRoundAnswers(sessionCode, answers, retroUserAnswer = null) {
+    if (!sessionCode || sessionCode.trim() === '') {
+      throw new GameApiError(
+        '游戏会话已失效，请重新开始',
+        ErrorType.SESSION_INVALID
+      )
+    }
+
+    try {
+      const response = await api.post('/game/round/submit', {
+        sessionCode,
+        answers: answers.map(answer => ({
+          index: answer.index,
+          userAnswer: answer.userAnswer,
+          userFakeAnswer: answer.userFakeAnswer
+        })),
+        retroUserAnswer
+      })
+      return response.data
+    } catch (error) {
+      throw handleApiError(error)
+    }
   }
 }
 

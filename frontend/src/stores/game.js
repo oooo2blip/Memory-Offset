@@ -18,13 +18,47 @@ export const useGameStore = defineStore('game', () => {
   const showErrorDialog = ref(false)
   const pendingAction = ref(null)
 
+  const useNewGameMode = ref(true)
+
+  const roundNumber = ref(1)
+  const maxRounds = ref(10)
+  const isGameComplete = ref(false)
+  const totalScore = ref(0)
+
+  const difficulty = ref({
+    level: 1,
+    maxLevel: 5,
+    progress: 0
+  })
+
+  const combo = ref({
+    current: 0,
+    max: 0,
+    threshold: 3,
+    multiplier: 1.5,
+    isActive: false,
+    justActivated: false,
+    justBroken: false
+  })
+
+  const isRetroChallenge = ref(false)
+  const retroChallenge = ref({
+    referenceRound: 0,
+    referenceItems: [],
+    userAnswer: null
+  })
+
+  const fakeItemsCount = ref(0)
+  const realItemsCount = ref(0)
+
   const gameProgress = computed(() => {
     return {
       phase: phase.value,
       isStart: phase.value === 'start',
       isMemory: phase.value === 'memory',
       isJudge: phase.value === 'judge',
-      isResult: phase.value === 'result'
+      isResult: phase.value === 'result',
+      isRoundResult: phase.value === 'roundResult'
     }
   })
 
@@ -33,7 +67,15 @@ export const useGameStore = defineStore('game', () => {
   })
 
   const allAnswered = computed(() => {
-    return answers.value.length > 0 && answers.value.every(a => a.userAnswer !== null)
+    if (isRetroChallenge.value) {
+      return retroChallenge.value.userAnswer !== null
+    }
+    return answers.value.length > 0 && answers.value.every(a => {
+      if (a.isFake) {
+        return a.userFakeAnswer !== null
+      }
+      return a.userAnswer !== null
+    })
   })
 
   const isSessionValid = computed(() => {
@@ -91,6 +133,107 @@ export const useGameStore = defineStore('game', () => {
     }
   }
 
+  async function startNewRoundGame(name) {
+    loading.value = true
+    clearError()
+    useNewGameMode.value = true
+    
+    try {
+      const response = await gameApi.startNewRoundGame(name)
+      sessionCode.value = response.sessionCode
+      playerName.value = name || '匿名玩家'
+      
+      roundNumber.value = response.roundNumber
+      maxRounds.value = response.maxRounds
+      isGameComplete.value = false
+      
+      originalItems.value = response.items.map(item => ({
+        index: item.index,
+        content: item.content,
+        type: item.type,
+        isFake: item.isFake
+      }))
+      memoryTimeLeft.value = response.memoryTimeSeconds
+      
+      if (response.difficulty) {
+        difficulty.value = {
+          level: response.difficulty.level,
+          maxLevel: response.difficulty.maxLevel,
+          progress: response.difficulty.progress
+        }
+      }
+      
+      if (response.combo) {
+        combo.value = {
+          current: response.combo.current,
+          max: response.combo.max,
+          threshold: response.combo.threshold,
+          multiplier: response.combo.multiplier,
+          isActive: response.combo.isActive,
+          justActivated: false,
+          justBroken: false
+        }
+      }
+      
+      isRetroChallenge.value = response.isRetroChallenge || false
+      if (response.retroChallenge) {
+        retroChallenge.value = {
+          referenceRound: response.retroChallenge.referenceRound,
+          referenceItems: response.retroChallenge.referenceItems || [],
+          userAnswer: null
+        }
+      }
+      
+      phase.value = 'memory'
+    } catch (err) {
+      setError(err, () => startNewRoundGame(name))
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function startNextRound() {
+    loading.value = true
+    clearError()
+    
+    try {
+      const response = await gameApi.startNextRound(sessionCode.value)
+      
+      roundNumber.value = response.roundNumber
+      
+      originalItems.value = response.items.map(item => ({
+        index: item.index,
+        content: item.content,
+        type: item.type,
+        isFake: item.isFake
+      }))
+      memoryTimeLeft.value = response.memoryTimeSeconds
+      
+      if (response.difficulty) {
+        difficulty.value = {
+          level: response.difficulty.level,
+          maxLevel: response.difficulty.maxLevel,
+          progress: response.difficulty.progress
+        }
+      }
+      
+      isRetroChallenge.value = response.isRetroChallenge || false
+      if (response.retroChallenge) {
+        retroChallenge.value = {
+          referenceRound: response.retroChallenge.referenceRound,
+          referenceItems: response.retroChallenge.referenceItems || [],
+          userAnswer: null
+        }
+      }
+      
+      phase.value = 'memory'
+    } catch (err) {
+      setError(err, () => startNextRound())
+    } finally {
+      loading.value = false
+    }
+  }
+
   async function enterJudgePhase() {
     loading.value = true
     clearError()
@@ -123,11 +266,85 @@ export const useGameStore = defineStore('game', () => {
     }
   }
 
+  async function enterRoundJudgePhase() {
+    loading.value = true
+    clearError()
+    
+    if (!isSessionValid.value) {
+      setError({
+        message: '游戏会话已失效，请重新开始',
+        type: ErrorType.SESSION_INVALID
+      }, null)
+      loading.value = false
+      return
+    }
+    
+    try {
+      const response = await gameApi.enterRoundJudgePhase(sessionCode.value)
+      
+      if (response.isRetroChallenge) {
+        isRetroChallenge.value = true
+        if (response.retroJudge) {
+          retroChallenge.value.referenceRound = response.retroJudge.referenceRound
+        }
+        answers.value = []
+      } else {
+        modifiedItems.value = response.items.map(item => ({
+          index: item.index,
+          content: item.content,
+          type: item.type,
+          modifyType: item.modifyType
+        }))
+        
+        fakeItemsCount.value = response.fakeItemsCount || 0
+        realItemsCount.value = response.realItemsCount || 0
+        
+        const originalItemsMap = new Map()
+        originalItems.value.forEach(item => {
+          originalItemsMap.set(item.index, item)
+        })
+        
+        answers.value = modifiedItems.value.map(item => {
+          const original = originalItemsMap.get(item.index)
+          return {
+            index: item.index,
+            userAnswer: null,
+            userFakeAnswer: null,
+            isFake: original?.isFake || false
+          }
+        })
+      }
+      
+      if (response.combo) {
+        combo.value.current = response.combo.current
+        combo.value.max = response.combo.max
+        combo.value.isActive = response.combo.isActive
+      }
+      
+      phase.value = 'judge'
+    } catch (err) {
+      setError(err, () => enterRoundJudgePhase())
+    } finally {
+      loading.value = false
+    }
+  }
+
   function setAnswer(index, userAnswer) {
     const answer = answers.value.find(a => a.index === index)
     if (answer) {
       answer.userAnswer = userAnswer
     }
+  }
+
+  function setFakeAnswer(index, userFakeAnswer) {
+    const answer = answers.value.find(a => a.index === index)
+    if (answer) {
+      answer.userFakeAnswer = userFakeAnswer
+    }
+  }
+
+  function setRetroAnswer(userAnswer) {
+    retroChallenge.value.userAnswer = userAnswer
   }
 
   async function submitAnswers() {
@@ -155,6 +372,51 @@ export const useGameStore = defineStore('game', () => {
     }
   }
 
+  async function submitRoundAnswers() {
+    loading.value = true
+    clearError()
+    
+    if (!isSessionValid.value) {
+      setError({
+        message: '游戏会话已失效，请重新开始',
+        type: ErrorType.SESSION_INVALID
+      }, null)
+      loading.value = false
+      return
+    }
+    
+    try {
+      const retroAnswer = isRetroChallenge.value ? retroChallenge.value.userAnswer : null
+      const response = await gameApi.submitRoundAnswers(
+        sessionCode.value, 
+        answers.value,
+        retroAnswer
+      )
+      
+      result.value = response
+      isGameComplete.value = response.isGameComplete
+      totalScore.value = response.totalScore
+      
+      if (response.currentCombo !== undefined) {
+        combo.value.current = response.currentCombo
+        combo.value.max = response.maxCombo
+        combo.value.justActivated = response.comboActivated || false
+        combo.value.justBroken = response.comboBroken || false
+        combo.value.isActive = combo.value.current >= combo.value.threshold
+      }
+      
+      phase.value = 'roundResult'
+      
+      if (isGameComplete.value) {
+        await fetchLeaderboard()
+      }
+    } catch (err) {
+      setError(err, () => submitRoundAnswers())
+    } finally {
+      loading.value = false
+    }
+  }
+
   async function fetchLeaderboard() {
     try {
       leaderboard.value = await gameApi.getLeaderboard(10)
@@ -172,6 +434,32 @@ export const useGameStore = defineStore('game', () => {
     answers.value = []
     result.value = null
     memoryTimeLeft.value = 5
+    roundNumber.value = 1
+    maxRounds.value = 10
+    isGameComplete.value = false
+    totalScore.value = 0
+    difficulty.value = {
+      level: 1,
+      maxLevel: 5,
+      progress: 0
+    }
+    combo.value = {
+      current: 0,
+      max: 0,
+      threshold: 3,
+      multiplier: 1.5,
+      isActive: false,
+      justActivated: false,
+      justBroken: false
+    }
+    isRetroChallenge.value = false
+    retroChallenge.value = {
+      referenceRound: 0,
+      referenceItems: [],
+      userAnswer: null
+    }
+    fakeItemsCount.value = 0
+    realItemsCount.value = 0
     clearError()
   }
 
@@ -198,15 +486,34 @@ export const useGameStore = defineStore('game', () => {
     gameProgress,
     answeredCount,
     allAnswered,
-    startGame,
-    enterJudgePhase,
-    setAnswer,
-    submitAnswers,
-    fetchLeaderboard,
-    resetGame,
-    decreaseMemoryTime,
+    
+    useNewGameMode,
+    roundNumber,
+    maxRounds,
+    isGameComplete,
+    totalScore,
+    difficulty,
+    combo,
+    isRetroChallenge,
+    retroChallenge,
+    fakeItemsCount,
+    realItemsCount,
+
     setError,
     clearError,
-    retryLastAction
+    retryLastAction,
+    startGame,
+    startNewRoundGame,
+    startNextRound,
+    enterJudgePhase,
+    enterRoundJudgePhase,
+    setAnswer,
+    setFakeAnswer,
+    setRetroAnswer,
+    submitAnswers,
+    submitRoundAnswers,
+    fetchLeaderboard,
+    resetGame,
+    decreaseMemoryTime
   }
 })

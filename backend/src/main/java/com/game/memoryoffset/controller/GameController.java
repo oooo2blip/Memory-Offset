@@ -2,6 +2,7 @@ package com.game.memoryoffset.controller;
 
 import com.game.memoryoffset.dto.*;
 import com.game.memoryoffset.service.GameService;
+import com.game.memoryoffset.service.MultiRoundGameService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -17,6 +18,9 @@ public class GameController {
 
     @Autowired
     private GameService gameService;
+
+    @Autowired
+    private MultiRoundGameService multiRoundGameService;
 
     @PostMapping("/start")
     public ResponseEntity<GameStartResponse> startGame(@RequestBody(required = false) GameStartRequest request) {
@@ -37,6 +41,31 @@ public class GameController {
     @PostMapping("/submit")
     public ResponseEntity<ResultResponse> submitAnswers(@RequestBody JudgeRequest request) {
         ResultResponse response = gameService.submitAnswers(request);
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/round/start")
+    public ResponseEntity<GameRoundStartResponse> startNewGameRound(@RequestBody(required = false) GameStartRequest request) {
+        String playerName = request != null ? request.getPlayerName() : null;
+        GameRoundStartResponse response = multiRoundGameService.startNewGame(playerName);
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/round/next/{sessionCode}")
+    public ResponseEntity<GameRoundStartResponse> startNextRound(@PathVariable String sessionCode) {
+        GameRoundStartResponse response = multiRoundGameService.startNextRound(sessionCode);
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/round/judge-phase/{sessionCode}")
+    public ResponseEntity<JudgeResponse> enterRoundJudgePhase(@PathVariable String sessionCode) {
+        JudgeResponse response = multiRoundGameService.enterJudgePhase(sessionCode);
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/round/submit")
+    public ResponseEntity<RoundResultResponse> submitRoundAnswers(@RequestBody JudgeRequest request) {
+        RoundResultResponse response = multiRoundGameService.submitRoundAnswers(request);
         return ResponseEntity.ok(response);
     }
 }
